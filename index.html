@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Workout Log">
+<title>Workout Log</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0f1114;
+  --card: #181b20;
+  --border: #2a2e35;
+  --text: #e8e8e8;
+  --sub: #888d96;
+  --accent: #c9f06b;
+  --accent-dim: rgba(201,240,107,0.12);
+  --red: #f06b6b;
+  --red-dim: rgba(240,107,107,0.12);
+}
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+body {
+  font-family: 'DM Sans', -apple-system, sans-serif;
+  background: var(--bg); color: var(--text);
+  min-height: 100vh; max-width: 520px; margin: 0 auto;
+  padding-bottom: env(safe-area-inset-bottom, 20px);
+  overscroll-behavior: none;
+}
+input, select, button { font-family: inherit; }
+input:focus, select:focus { outline: none; }
+
+/* Toast */
+.toast {
+  position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+  background: var(--accent); color: var(--bg); padding: 8px 20px;
+  border-radius: 8px; font-size: 13px; font-weight: 600; z-index: 999;
+  letter-spacing: 0.02em; animation: fadeout 1.8s forwards;
+}
+@keyframes fadeout { 0%,70%{opacity:1} 100%{opacity:0} }
+
+/* Header */
+.header {
+  padding: 16px 20px 0; position: sticky; top: 0;
+  background: var(--bg); z-index: 10;
+  border-bottom: 1px solid var(--border); padding-bottom: 12px;
+}
+.brand { display:flex; align-items:center; gap:8px; margin-bottom:14px; }
+.brand-icon { color: var(--accent); font-size:14px; }
+.brand-text { font-size:12px; font-weight:700; letter-spacing:0.16em; color:var(--sub); }
+.main-tabs { display:flex; gap:4px; margin-bottom:10px; }
+.main-tab {
+  background:transparent; border:none; color:var(--sub); font-size:13px;
+  font-weight:500; padding:6px 14px; border-radius:6px; cursor:pointer;
+  transition: all 0.15s;
+}
+.main-tab.active { background:var(--accent-dim); color:var(--accent); }
+
+/* Workout tabs */
+.workout-tabs { display:flex; gap:4px; }
+.wo-tab {
+  flex:1; background:var(--card); border:1px solid var(--border); color:var(--sub);
+  font-size:12px; font-weight:600; padding:8px 6px; border-radius:8px;
+  cursor:pointer; text-align:center; transition: all 0.15s;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.wo-tab.active { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+
+.content { padding: 16px 20px; }
+
+/* Date nav */
+.date-nav {
+  display:flex; align-items:center; justify-content:space-between;
+  margin-bottom:20px; padding:8px 0;
+}
+.date-btn {
+  background:var(--card); border:1px solid var(--border); color:var(--text);
+  width:36px; height:36px; border-radius:8px; font-size:18px; cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+}
+.date-center { display:flex; flex-direction:column; align-items:center; }
+.date-label { font-size:16px; font-weight:600; }
+.date-sub { font-size:11px; color:var(--sub); margin-top:2px; }
+
+/* Exercise card */
+.ex-card {
+  background:var(--card); border-radius:12px; padding:16px;
+  margin-bottom:12px; border:1px solid var(--border);
+}
+.ex-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+.ex-name { font-size:15px; font-weight:600; }
+.ex-type {
+  font-size:10px; font-weight:600; letter-spacing:0.1em; color:var(--sub);
+  background:var(--bg); padding:3px 8px; border-radius:4px;
+}
+.set-header { display:flex; gap:8px; margin-bottom:6px; }
+.set-header span {
+  flex:1; font-size:10px; font-weight:600; letter-spacing:0.08em;
+  color:var(--sub); text-align:center;
+}
+.set-header span:first-child { width:36px; flex:none; }
+.set-header span:last-child { width:28px; flex:none; }
+.set-row { display:flex; gap:8px; align-items:center; margin-bottom:4px; }
+.set-num { width:36px; font-size:12px; color:var(--sub); text-align:center; font-weight:600; flex-shrink:0; }
+.cell {
+  flex:1; text-align:center; font-size:14px; font-weight:500;
+  padding:7px 4px; border-radius:6px; background:var(--bg);
+  border:1px solid var(--border); cursor:pointer; color:var(--text);
+  transition: border-color 0.15s;
+}
+.cell:focus { border-color: var(--accent); }
+.cell-input {
+  flex:1; text-align:center; font-size:14px; font-weight:500;
+  padding:7px 4px; border-radius:6px; background:var(--bg);
+  border:1px solid var(--accent); color:var(--text); width:100%;
+}
+.rm-set {
+  width:28px; height:28px; background:transparent; border:none;
+  color:var(--sub); font-size:16px; cursor:pointer; border-radius:4px;
+  flex-shrink:0;
+}
+.add-set {
+  background:var(--accent-dim); border:1px dashed rgba(201,240,107,0.25);
+  color:var(--accent); font-size:12px; font-weight:600; padding:7px 0;
+  border-radius:6px; cursor:pointer; width:100%; margin-top:4px;
+}
+
+/* History */
+.hist-card {
+  background:var(--card); border-radius:12px; padding:16px;
+  margin-bottom:12px; border:1px solid var(--border);
+}
+.hist-date { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+.hist-date-text { font-size:14px; font-weight:600; }
+.hist-tag {
+  font-size:10px; font-weight:600; letter-spacing:0.05em;
+  color:var(--accent); background:var(--accent-dim); padding:3px 8px;
+  border-radius:4px; margin-left:8px;
+}
+.hist-view {
+  background:var(--accent-dim); border:none; color:var(--accent);
+  font-size:11px; font-weight:600; padding:4px 10px; border-radius:5px; cursor:pointer;
+}
+.hist-ex { display:flex; justify-content:space-between; align-items:flex-start; padding:5px 0; gap:12px; }
+.hist-ex-name { font-size:13px; font-weight:500; color:var(--sub); flex-shrink:0; }
+.hist-sets { display:flex; flex-wrap:wrap; gap:4px; justify-content:flex-end; }
+.hist-chip {
+  font-size:11px; font-weight:600; background:var(--bg); padding:3px 8px;
+  border-radius:4px; color:var(--text); white-space:nowrap;
+}
+
+/* Exercises management */
+.add-ex-row { display:flex; gap:8px; margin-bottom:16px; }
+.add-ex-input {
+  flex:1; background:var(--card); border:1px solid var(--border); border-radius:8px;
+  padding:10px 12px; color:var(--text); font-size:13px;
+}
+.add-ex-select {
+  background:var(--card); border:1px solid var(--border); border-radius:8px;
+  padding:10px 8px; color:var(--text); font-size:13px;
+}
+.add-ex-btn {
+  background:var(--accent); border:none; color:var(--bg);
+  font-size:13px; font-weight:600; padding:10px 16px; border-radius:8px; cursor:pointer;
+}
+.ex-list-row {
+  display:flex; justify-content:space-between; align-items:center;
+  padding:10px 12px; background:var(--card); border-radius:8px;
+  margin-bottom:6px; border:1px solid var(--border);
+}
+.ex-list-left { display:flex; align-items:center; gap:8px; }
+.move-btn { background:transparent; border:none; color:var(--sub); font-size:10px; cursor:pointer; padding:2px; }
+.ex-list-name { font-size:14px; font-weight:500; }
+.ex-list-type { font-size:10px; color:var(--sub); font-weight:600; letter-spacing:0.05em; text-transform:uppercase; }
+.rm-ex {
+  background:var(--red-dim); border:none; color:var(--red);
+  font-size:11px; font-weight:600; padding:4px 10px; border-radius:5px; cursor:pointer;
+}
+
+/* Workout name edit */
+.wo-name-row { display:flex; gap:8px; margin-bottom:16px; align-items:center; }
+.wo-name-label { font-size:12px; color:var(--sub); font-weight:600; white-space:nowrap; }
+.wo-name-input {
+  flex:1; background:var(--card); border:1px solid var(--border); border-radius:8px;
+  padding:8px 12px; color:var(--text); font-size:13px;
+}
+
+.clear-btn {
+  background:var(--red-dim); border:none; color:var(--red);
+  font-size:12px; font-weight:600; padding:10px 0; border-radius:8px;
+  cursor:pointer; width:100%; margin-top:8px;
+}
+.empty { text-align:center; padding:40px 0; color:var(--sub); font-size:14px; }
+.link-btn {
+  background:transparent; border:none; color:var(--accent);
+  font-size:13px; font-weight:600; cursor:pointer; margin-top:8px;
+}
+.section-label {
+  font-size:11px; font-weight:600; letter-spacing:0.1em; color:var(--sub);
+  margin-bottom:10px; margin-top:4px;
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const LS_KEY = "jc-workout-log-v3";
+
+const defaultData = {
+  workouts: [
+    {
+      id: "w1", name: "Workout A",
+      exercises: [
+        { id:"e1", name:"Back Squat", type:"reps" },
+        { id:"e2", name:"Bench Press", type:"reps" },
+        { id:"e3", name:"Barbell Row", type:"reps" },
+        { id:"e4", name:"Tricep Dips", type:"reps" },
+      ]
+    },
+    {
+      id: "w2", name: "Workout B",
+      exercises: [
+        { id:"e5", name:"Deadlift", type:"reps" },
+        { id:"e6", name:"Overhead Press", type:"reps" },
+        { id:"e7", name:"Pull-Ups", type:"reps" },
+        { id:"e8", name:"Bicep Curls", type:"reps" },
+      ]
+    },
+    {
+      id: "w3", name: "Workout C",
+      exercises: [
+        { id:"e9", name:"Front Squat", type:"reps" },
+        { id:"e10", name:"Incline DB Press", type:"reps" },
+        { id:"e11", name:"RDL", type:"reps" },
+        { id:"e12", name:"Plank", type:"time" },
+      ]
+    }
+  ],
+  sessions: {}
+};
+
+let data, view = "log", activeWo = 0, selectedDate = todayKey(), editingCell = null;
+
+function todayKey() { return new Date().toISOString().split("T")[0]; }
+function formatDate(d) {
+  const date = new Date(d + "T12:00:00");
+  return date.toLocaleDateString("en-AU",{weekday:"short",day:"numeric",month:"short"});
+}
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+
+function load() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (raw) { data = JSON.parse(raw); } else { data = JSON.parse(JSON.stringify(defaultData)); save(); }
+  } catch { data = JSON.parse(JSON.stringify(defaultData)); }
+}
+function save() { try { localStorage.setItem(LS_KEY, JSON.stringify(data)); } catch {} }
+
+function showToast(msg) {
+  const old = document.querySelector(".toast");
+  if (old) old.remove();
+  const t = document.createElement("div");
+  t.className = "toast"; t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 1900);
+}
+
+function sesKey(woId, date) { return woId + "|" + date; }
+
+function render() {
+  const app = document.getElementById("app");
+  const wo = data.workouts[activeWo];
+  const sk = sesKey(wo.id, selectedDate);
+  const session = data.sessions[sk] || {};
+
+  let html = `
+  <div class="header">
+    <div class="brand"><span class="brand-icon">◆</span><span class="brand-text">WORKOUT LOG</span></div>
+    <div class="main-tabs">
+      <button class="main-tab ${view==="log"?"active":""}" onclick="switchView('log')">Log</button>
+      <button class="main-tab ${view==="history"?"active":""}" onclick="switchView('history')">History</button>
+      <button class="main-tab ${view==="exercises"?"active":""}" onclick="switchView('exercises')">Exercises</button>
+    </div>
+    <div class="workout-tabs">
+      ${data.workouts.map((w,i) => `<button class="wo-tab ${activeWo===i?"active":""}" onclick="switchWo(${i})">${esc(w.name)}</button>`).join("")}
+    </div>
+  </div>`;
+
+  if (view === "log") {
+    html += `<div class="content">
+      <div class="date-nav">
+        <button class="date-btn" onclick="shiftDate(-1)">‹</button>
+        <div class="date-center">
+          <span class="date-label">${selectedDate===todayKey()?"Today":formatDate(selectedDate)}</span>
+          <span class="date-sub">${selectedDate}</span>
+        </div>
+        <button class="date-btn" onclick="shiftDate(1)">›</button>
+      </div>`;
+
+    if (wo.exercises.length === 0) {
+      html += `<div class="empty"><p style="opacity:0.5">No exercises in ${esc(wo.name)}.</p>
+        <button class="link-btn" onclick="switchView('exercises')">Add exercises →</button></div>`;
+    } else {
+      wo.exercises.forEach(ex => {
+        const sets = session[ex.id] || [];
+        const isTime = ex.type === "time";
+        html += `<div class="ex-card">
+          <div class="ex-head">
+            <span class="ex-name">${esc(ex.name)}</span>
+            <span class="ex-type">${isTime?"TIME":"REPS"}</span>
+          </div>`;
+        if (sets.length > 0) {
+          html += `<div class="set-header">
+            <span style="width:36px;flex:none">SET</span>
+            <span>${isTime?"HOLD (s)":"KG"}</span>
+            <span>${isTime?"SETS":"REPS"}</span>
+            <span style="width:28px;flex:none"></span>
+          </div>`;
+          sets.forEach((s,i) => {
+            html += `<div class="set-row">
+              <span class="set-num">${i+1}</span>
+              <input class="cell" type="number" inputmode="decimal" value="${s.weight||""}" placeholder="—"
+                onfocus="this.select()" onchange="updateSet('${ex.id}',${i},'weight',this.value)">
+              <input class="cell" type="number" inputmode="numeric" value="${s.reps||""}" placeholder="—"
+                onfocus="this.select()" onchange="updateSet('${ex.id}',${i},'reps',this.value)">
+              <button class="rm-set" onclick="removeSet('${ex.id}',${i})">×</button>
+            </div>`;
+          });
+        }
+        html += `<button class="add-set" onclick="addSet('${ex.id}')">+ Set</button></div>`;
+      });
+
+      const hasData = Object.values(session).some(s => s && s.length > 0);
+      if (hasData) {
+        html += `<button class="clear-btn" onclick="clearSession()">Clear session</button>`;
+      }
+    }
+    html += `</div>`;
+
+  } else if (view === "history") {
+    html += `<div class="content">`;
+    const prefix = wo.id + "|";
+    const dates = Object.keys(data.sessions)
+      .filter(k => k.startsWith(prefix))
+      .filter(k => Object.values(data.sessions[k]).some(s => s && s.length > 0))
+      .map(k => k.split("|")[1])
+      .sort((a,b) => b.localeCompare(a));
+
+    if (dates.length === 0) {
+      html += `<div class="empty"><p style="opacity:0.5">No ${esc(wo.name)} sessions logged yet.</p></div>`;
+    } else {
+      dates.forEach(date => {
+        const sk2 = sesKey(wo.id, date);
+        const s = data.sessions[sk2];
+        const logged = wo.exercises.filter(ex => s[ex.id]?.length > 0);
+        html += `<div class="hist-card">
+          <div class="hist-date">
+            <span><span class="hist-date-text">${formatDate(date)}</span></span>
+            <button class="hist-view" onclick="goToDate('${date}')">View</button>
+          </div>`;
+        logged.forEach(ex => {
+          const sets = s[ex.id];
+          const isTime = ex.type === "time";
+          html += `<div class="hist-ex">
+            <span class="hist-ex-name">${esc(ex.name)}</span>
+            <span class="hist-sets">
+              ${sets.map(st => `<span class="hist-chip">${isTime ? (st.weight||"?")+"s × "+(st.reps||"?") : (st.weight||"?")+"kg × "+(st.reps||"?")}</span>`).join("")}
+            </span>
+          </div>`;
+        });
+        html += `</div>`;
+      });
+    }
+    html += `</div>`;
+
+  } else if (view === "exercises") {
+    html += `<div class="content">
+      <div class="section-label">WORKOUT NAME</div>
+      <div class="wo-name-row">
+        <input class="wo-name-input" value="${esc(wo.name)}" onchange="renameWo(this.value)">
+      </div>
+      <div class="section-label">EXERCISES</div>
+      <div class="add-ex-row">
+        <input class="add-ex-input" id="newExName" placeholder="Exercise name" onkeydown="if(event.key==='Enter')addExercise()">
+        <select class="add-ex-select" id="newExType">
+          <option value="reps">Reps</option>
+          <option value="time">Time</option>
+        </select>
+        <button class="add-ex-btn" onclick="addExercise()">Add</button>
+      </div>`;
+
+    wo.exercises.forEach((ex,idx) => {
+      html += `<div class="ex-list-row">
+        <div class="ex-list-left">
+          <button class="move-btn" onclick="moveEx(${idx},-1)">▲</button>
+          <button class="move-btn" onclick="moveEx(${idx},1)">▼</button>
+          <span class="ex-list-name">${esc(ex.name)}</span>
+          <span class="ex-list-type">${ex.type}</span>
+        </div>
+        <button class="rm-ex" onclick="removeExercise('${ex.id}')">Remove</button>
+      </div>`;
+    });
+    html += `</div>`;
+  }
+
+  app.innerHTML = html;
+}
+
+function esc(s) { const d=document.createElement("div"); d.textContent=s; return d.innerHTML; }
+
+// --- Actions ---
+function switchView(v) { view = v; render(); }
+function switchWo(i) { activeWo = i; render(); }
+function shiftDate(days) {
+  const d = new Date(selectedDate + "T12:00:00");
+  d.setDate(d.getDate() + days);
+  selectedDate = d.toISOString().split("T")[0];
+  render();
+}
+function goToDate(d) { selectedDate = d; view = "log"; render(); }
+
+function updateSet(exId, setIdx, field, val) {
+  const wo = data.workouts[activeWo];
+  const sk = sesKey(wo.id, selectedDate);
+  if (!data.sessions[sk]) data.sessions[sk] = {};
+  if (!data.sessions[sk][exId]) data.sessions[sk][exId] = [];
+  if (!data.sessions[sk][exId][setIdx]) data.sessions[sk][exId][setIdx] = {};
+  data.sessions[sk][exId][setIdx][field] = val;
+  save();
+}
+
+function addSet(exId) {
+  const wo = data.workouts[activeWo];
+  const sk = sesKey(wo.id, selectedDate);
+  if (!data.sessions[sk]) data.sessions[sk] = {};
+  const existing = data.sessions[sk][exId] || [];
+  const last = existing[existing.length - 1];
+  data.sessions[sk][exId] = [...existing, last ? {...last} : {weight:"",reps:""}];
+  save(); render();
+}
+
+function removeSet(exId, idx) {
+  const wo = data.workouts[activeWo];
+  const sk = sesKey(wo.id, selectedDate);
+  data.sessions[sk][exId].splice(idx, 1);
+  save(); render();
+}
+
+function clearSession() {
+  const wo = data.workouts[activeWo];
+  const sk = sesKey(wo.id, selectedDate);
+  delete data.sessions[sk];
+  save(); render(); showToast("Session cleared");
+}
+
+function renameWo(name) {
+  data.workouts[activeWo].name = name.trim() || data.workouts[activeWo].name;
+  save(); render();
+}
+
+function addExercise() {
+  const nameEl = document.getElementById("newExName");
+  const typeEl = document.getElementById("newExType");
+  const name = nameEl.value.trim();
+  if (!name) return;
+  data.workouts[activeWo].exercises.push({ id: uid(), name, type: typeEl.value });
+  save(); nameEl.value = ""; render(); showToast("Added " + name);
+}
+
+function removeExercise(id) {
+  data.workouts[activeWo].exercises = data.workouts[activeWo].exercises.filter(e => e.id !== id);
+  // Also clean sessions
+  Object.keys(data.sessions).forEach(sk => { if (data.sessions[sk][id]) delete data.sessions[sk][id]; });
+  save(); render();
+}
+
+function moveEx(idx, dir) {
+  const exs = data.workouts[activeWo].exercises;
+  const swap = idx + dir;
+  if (swap < 0 || swap >= exs.length) return;
+  [exs[idx], exs[swap]] = [exs[swap], exs[idx]];
+  save(); render();
+}
+
+// Init
+load();
+render();
+</script>
+</body>
+</html>
